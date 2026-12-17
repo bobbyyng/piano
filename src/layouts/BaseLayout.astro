@@ -1,0 +1,75 @@
+---
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const {
+	title = 'Piano',
+	description = 'Piano practice notes by Bobby Yeung.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500&display=swap"
+			rel="stylesheet"
+		/>
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		--bg: #050505;
+		--bg-soft: #0c0c0c;
+		--text: #e8e6e3;
+		--text-muted: #8a8782;
+		--line: #1c1c1c;
+		--font-display: 'Instrument Serif', 'Times New Roman', serif;
+		--font-body: 'Outfit', 'Helvetica Neue', sans-serif;
+	}
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	html {
+		color-scheme: dark;
+	}
+
+	body {
+		margin: 0;
+		min-height: 100vh;
+		font-family: var(--font-body);
+		font-weight: 300;
+		font-size: 1.0625rem;
+		line-height: 1.6;
+		color: var(--text);
+		background:
+			radial-gradient(ellipse 80% 50% at 50% -20%, #161616 0%, transparent 55%),
+			var(--bg);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	a {
+		color: inherit;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+	}
+</style>
