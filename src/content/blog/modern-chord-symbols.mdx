@@ -1,0 +1,73 @@
+---
+title: 現代和弦代號
+description: 把常用和弦代號整理成可對照五線譜的筆記。
+pubDate: 2026-12-20
+---
+
+import PianoSheet from '../../components/PianoSheet';
+
+這篇是我讀完和弦代號文章後，自己整理的筆記。重點只有一件事：看到字母和數字，要能立刻知道它在講哪一種和弦。
+
+## 先記住和弦在做什麼
+
+這裡先用比較保守的說法：和弦（chord）是三個音以上、以三度往上疊的組合。三個音叫三和弦（triad）；再往上疊到七度、九度、十一度、十三度，就分別叫七和弦（seventh chord）、九和弦（ninth chord）、十一和弦（eleventh chord）、十三和弦（thirteenth chord）。疊到十五度會回到根音（root），所以常用代號最高到十三。
+
+<PianoSheet client:only="react" chords={['C', 'Cmaj7', 'Cmaj9', 'Cmaj11', 'Cmaj13']} />
+
+## 最常用的三種性質
+
+最常見的是大（major）、小（minor）、屬（dominant）。以 C 開頭的七和弦來看：
+
+- 大七（major seventh）：取大調音階（major scale）的第 1、3、5、7 音
+- 小七（minor seventh）：把大七的第 3、7 音各降半音
+- 屬七（dominant seventh）：只把第 7 音降半音
+
+<PianoSheet client:only="react" chords={['Cmaj7', 'Cm7', 'C7']} />
+
+若再往上加成十三和弦，9、11、13 音一樣取自根音開始的大調音階。
+
+<PianoSheet client:only="react" chords={['Cmaj13', 'Cm13', 'C13']} />
+
+## 代號怎麼寫
+
+先寫根音，再寫字尾。
+
+- 大三和弦（major triad）只寫根音，例如 `C`。大七以上要加 `maj`
+- 小和弦（minor chord）全系列加 `m`，例如 `Cm`、`Cm7`
+- 屬和弦（dominant chord）從七和弦開始，直接加數字，例如 `C7`、`C9`、`C13`
+
+<PianoSheet client:only="react" chords={['C', 'Cmaj7', 'Cm', 'Cm7', 'C7', 'C9']} />
+
+## 常見變化
+
+- `add`：多加一個音，例如 `Cadd9`
+- `sus`（suspended）：拿掉三度，改成四度或二度，例如 `Csus4`、`Csus2`
+- `omit`：省略某個音，例如 `Cmaj9(omit3)`
+- 括號：指定某個音升高或降低，例如 `Cmaj9(#5)`
+
+<PianoSheet client:only="react" chords={['Cadd9', 'Csus4', 'Csus2', 'Cmaj9(omit3)', 'Cmaj9(#5)']} />
+
+## 轉位
+
+最低音不是根音時，就是轉位（inversion），在斜線後面寫最低音。`C/E` 就是 C 和弦，但最低音是 E。斜線後面也可以寫和弦外的音，例如 `C/F`。
+
+<PianoSheet client:only="react" chords={['C', 'C/E', 'C/G', 'C/F']} />
+
+## 其他性質
+
+- 減和弦（diminished chord）：`Cdim`、`Cdim7`
+- 半減七（half-diminished seventh）：`Cm7b5`
+- 增和弦（augmented chord）：`Caug`
+- 小大七（minor-major seventh）：`Cm(maj7)`
+
+<PianoSheet client:only="react" chords={['Cdim', 'Cdim7', 'Cm7b5', 'Caug', 'Cm(maj7)']} />
+
+## 自己拆兩個例子
+
+`Ebmaj13(#11)`：先排出 E♭ 大調上的大十三，再把第 11 音升高半音。
+
+<PianoSheet client:only="react" chords={['Ebmaj13', 'Ebmaj13(#11)']} />
+
+`Bb9sus`：先做成 B♭ 屬九，再把三度換成四度。
+
+<PianoSheet client:only="react" chords={['Bb9', 'Bb9sus']} />

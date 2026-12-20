@@ -2,16 +2,18 @@
 interface Props {
 	title?: string;
 	description?: string;
+	lang?: string;
 }
 
 const {
 	title = 'Piano',
 	description = 'Piano practice notes by Bobby Yeung.',
+	lang = 'en',
 } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />

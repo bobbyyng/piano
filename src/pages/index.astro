@@ -1,5 +1,10 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
 ---
 
 <BaseLayout title="Piano — Bobby Yeung">
@@ -10,13 +15,35 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 		</header>
 
 		<main class="main">
-			<section class="empty" aria-labelledby="empty-heading">
-				<h1 id="empty-heading" class="empty-title">No posts yet</h1>
-				<p class="empty-copy">
-					This space will hold piano practice notes. Nothing has been published here so
-					far.
-				</p>
-			</section>
+			{
+				posts.length === 0 ? (
+					<section class="empty" aria-labelledby="empty-heading">
+						<h1 id="empty-heading" class="empty-title">
+							No posts yet
+						</h1>
+						<p class="empty-copy">
+							This space will hold piano practice notes. Nothing has been published here so
+							far.
+						</p>
+					</section>
+				) : (
+					<section class="posts" aria-labelledby="posts-heading">
+						<h1 id="posts-heading" class="posts-title">
+							Notes
+						</h1>
+						<ul class="post-list">
+							{posts.map((post) => (
+								<li>
+									<a class="post-link" href={`/blog/${post.id}`}>
+										<span class="post-title">{post.data.title}</span>
+										<span class="post-desc">{post.data.description}</span>
+									</a>
+								</li>
+							))}
+						</ul>
+					</section>
+				)
+			}
 		</main>
 
 		<footer class="footer">
@@ -30,7 +57,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 		display: flex;
 		flex-direction: column;
 		min-height: 100vh;
-		width: min(40rem, calc(100% - 3rem));
+		width: min(72rem, calc(100% - 3rem));
 		margin: 0 auto;
 		padding: 4.5rem 0 3rem;
 	}
@@ -65,13 +92,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 		animation: rise 0.9s ease 0.12s both;
 	}
 
-	.empty {
+	.empty,
+	.posts {
 		width: 100%;
 		padding-top: 2rem;
 		border-top: 1px solid var(--line);
 	}
 
-	.empty-title {
+	.empty-title,
+	.posts-title {
 		margin: 0;
 		font-family: var(--font-display);
 		font-size: clamp(1.75rem, 4vw, 2.25rem);
@@ -84,6 +113,36 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 		margin: 1rem 0 0;
 		max-width: 28rem;
 		color: var(--text-muted);
+	}
+
+	.post-list {
+		margin: 1.5rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.post-list li + li {
+		margin-top: 1.25rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.post-link {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		text-decoration: none;
+	}
+
+	.post-title {
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		letter-spacing: -0.01em;
+	}
+
+	.post-desc {
+		color: var(--text-muted);
+		font-size: 0.9375rem;
 	}
 
 	.footer {

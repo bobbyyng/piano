@@ -1,0 +1,230 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const { id } = Astro.params;
+
+if (id === undefined) {
+	return new Response(null, { status: 404, statusText: 'Not found' });
+}
+
+const post = await getEntry('blog', id);
+
+if (post === undefined) {
+	return new Response(null, { status: 404, statusText: 'Not found' });
+}
+
+const { Content, headings } = await render(post);
+const published = post.data.pubDate.toLocaleDateString('zh-Hant', {
+	year: 'numeric',
+	month: 'long',
+	day: 'numeric',
+});
+const toc = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
+---
+
+<BaseLayout title={`${post.data.title} — Piano`} description={post.data.description} lang="zh-Hant">
+	<div class="page">
+		<header class="header">
+			<p class="brand"><a href="/">Piano</a></p>
+			<p class="byline">Bobby Yeung</p>
+		</header>
+
+		<main class="main">
+			<article class="article">
+				<p class="meta">{published}</p>
+				<h1 class="title">{post.data.title}</h1>
+				{
+					toc.length > 0 && (
+						<nav class="toc" aria-label="Table of Contents">
+							<p class="toc-title">Table of Contents</p>
+							<ol>
+								{toc.map((heading) => (
+									<li class:list={[{ nested: heading.depth === 3 }]}>
+										<a href={`#${heading.slug}`}>{heading.text}</a>
+									</li>
+								))}
+							</ol>
+						</nav>
+					)
+				}
+				<div class="body">
+					<Content />
+				</div>
+			</article>
+		</main>
+
+		<footer class="footer">
+			<p><a href="/">← 回首頁</a></p>
+			<p class="credit">Piano samples: Salamander Grand Piano by Alexander Holm, CC BY 3.0</p>
+		</footer>
+	</div>
+</BaseLayout>
+
+<style>
+	.page {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+		width: min(72rem, calc(100% - 3rem));
+		margin: 0 auto;
+		padding: 4.5rem 0 3rem;
+	}
+
+	.header {
+		animation: rise 0.9s ease both;
+	}
+
+	.brand {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(3.25rem, 10vw, 5rem);
+		font-weight: 400;
+		letter-spacing: -0.02em;
+		line-height: 0.95;
+	}
+
+	.brand a {
+		text-decoration: none;
+	}
+
+	.byline {
+		margin: 1rem 0 0;
+		font-size: 0.9375rem;
+		font-weight: 400;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	.main {
+		flex: 1;
+		padding: 4rem 0 5rem;
+		animation: rise 0.9s ease 0.12s both;
+	}
+
+	.article {
+		padding-top: 2rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.meta {
+		margin: 0;
+		font-size: 0.8125rem;
+		letter-spacing: 0.04em;
+		color: var(--text-muted);
+	}
+
+	.title {
+		margin: 0.75rem 0 0;
+		font-family: var(--font-display);
+		font-size: clamp(2rem, 5vw, 2.75rem);
+		font-weight: 400;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+	}
+
+	.toc {
+		margin-top: 1.75rem;
+		padding: 1rem 1.15rem 1.1rem;
+		border: 1px solid var(--line);
+		background: var(--bg-soft);
+	}
+
+	.toc-title {
+		margin: 0;
+		font-size: 0.8125rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	.toc ol {
+		margin: 0.7rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.toc li + li {
+		margin-top: 0.4rem;
+	}
+
+	.toc li.nested {
+		padding-left: 1rem;
+	}
+
+	.toc a {
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.toc a:hover {
+		text-decoration: underline;
+	}
+
+	.body {
+		margin-top: 2rem;
+	}
+
+	.body :global(h2),
+	.body :global(h3) {
+		scroll-margin-top: 1.5rem;
+	}
+
+	.body :global(h2) {
+		margin: 2rem 0 0.6rem;
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 400;
+	}
+
+	.body :global(p) {
+		margin: 0.75rem 0 0;
+	}
+
+	.body :global(code) {
+		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+		font-size: 0.9em;
+		padding: 0.1em 0.35em;
+		border-radius: 0.25rem;
+		background: var(--bg-soft);
+	}
+
+	.footer {
+		animation: rise 0.9s ease 0.24s both;
+	}
+
+	.footer p {
+		margin: 0;
+		font-size: 0.8125rem;
+		letter-spacing: 0.04em;
+		color: var(--text-muted);
+	}
+
+	.footer a {
+		color: var(--text-muted);
+	}
+
+	.credit {
+		margin-top: 0.45rem;
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(0.6rem);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.header,
+		.main,
+		.footer {
+			animation: none;
+		}
+	}
+</style>

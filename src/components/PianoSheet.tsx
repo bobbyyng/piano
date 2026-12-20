@@ -1,0 +1,364 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { chordToNotes, type StaffNote } from '../lib/chords';
+import {
+	getChordStartTime,
+	getSequenceDuration,
+	playPianoChords,
+	preloadPianoSamples,
+	stopPianoPlayback,
+} from '../lib/piano-audio';
+
+type PianoSheetProps = {
+	chords: string[];
+};
+
+type MeasureBox = {
+	index: number;
+	left: number;
+	right: number;
+};
+
+function toVexKey(note: StaffNote): string {
+	return `${note.letter.toLowerCase()}/${note.octave}`;
+}
+
+function formatTime(seconds: number): string {
+	const whole = Math.max(0, Math.floor(seconds));
+	const minutes = Math.floor(whole / 60);
+	const rest = whole % 60;
+	return `${minutes}:${rest.toString().padStart(2, '0')}`;
+}
+
+export default function PianoSheet({ chords }: PianoSheetProps) {
+	const containerRef = useRef<HTMLDivElement>(null);
+	const measureBoxesRef = useRef<MeasureBox[]>([]);
+	const reactId = useId();
+	const elementId = `piano-sheet-${reactId.replace(/:/g, '')}`;
+	const chordKey = chords.join('|');
+	const [isPlaying, setIsPlaying] = useState(false);
+	const [activeChord, setActiveChord] = useState<string | null>(null);
+	const [elapsed, setElapsed] = useState(0);
+	const playIdRef = useRef(0);
+	const frameRef = useRef<number | null>(null);
+	const totalDuration = getSequenceDuration(chords.length);
+
+	useEffect(() => {
+		const container = containerRef.current;
+		if (!container) {
+			return;
+		}
+
+		let cancelled = false;
+
+		async function draw() {
+			const { BarlineType, Factory, VexFlow } = await import('vexflow');
+			await VexFlow.loadFonts('Bravura', 'Academico');
+			VexFlow.setFonts('Bravura', 'Academico');
+
+			if (cancelled || !containerRef.current) {
+				return;
+			}
+
+			containerRef.current.innerHTML = '';
+			containerRef.current.id = elementId;
+
+			const longestLabel = Math.max(...chords.map((label) => label.length), 1);
+			const firstWidth = Math.max(168, 88 + longestLabel * 10);
+			const measureWidth = Math.max(118, 48 + longestLabel * 10);
+			const width = 16 + firstWidth + Math.max(chords.length - 1, 0) * measureWidth;
+			const height = 230;
+			const vf = new Factory({
+				renderer: {
+					elementId,
+					backend: 2,
+					width,
+					height,
+					background: '#ffffff',
+				},
+			});
+
+			const boxes: MeasureBox[] = [];
+			let x = 8;
+			chords.forEach((label, index) => {
+				const isFirst = index === 0;
+				const isLast = index === chords.length - 1;
+				const staveWidth = isFirst ? firstWidth : measureWidth;
+				const stave = vf.Stave({ x, y: 36, width: staveWidth });
+
+				if (isFirst) {
+					stave.addClef('treble');
+				}
+
+				if (isLast) {
+					stave.setEndBarType(BarlineType.END);
+				}
+
+				const notes = chordToNotes(label);
+				const chord = vf.StaveNote({
+					keys: notes.map(toVexKey),
+					duration: 'w',
+				});
+
+				notes.forEach((note, noteIndex) => {
+					if (note.accidental) {
+						chord.addModifier(vf.Accidental({ type: note.accidental }), noteIndex);
+					}
+				});
+
+				chord.addModifier(
+					vf.ChordSymbol({ vJustify: 'top', hJustify: 'center' }).addText(label),
+				);
+
+				const voice = vf.Voice({ time: { numBeats: 4, beatValue: 4 } }).addTickables([chord]);
+				vf.Formatter().joinVoices([voice]).formatToStave([voice], stave);
+				boxes.push({ index, left: x, right: x + staveWidth });
+				x += staveWidth;
+			});
+
+			vf.draw();
+			measureBoxesRef.current = boxes;
+
+			const svg = containerRef.current.querySelector('svg');
+			if (svg) {
+				const box = svg.getBBox();
+				const pad = 20;
+				svg.setAttribute(
+					'viewBox',
+					`${box.x - pad} ${box.y - pad} ${box.width + pad * 2} ${box.height + pad * 2}`,
+				);
+				svg.removeAttribute('width');
+				svg.removeAttribute('height');
+			}
+		}
+
+		void draw();
+
+		return () => {
+			cancelled = true;
+			container.innerHTML = '';
+		};
+	}, [chordKey, chords, elementId]);
+
+	useEffect(() => {
+		return () => {
+			stopPianoPlayback();
+			if (frameRef.current !== null) {
+				cancelAnimationFrame(frameRef.current);
+			}
+		};
+	}, []);
+
+	function stopProgressClock() {
+		if (frameRef.current !== null) {
+			cancelAnimationFrame(frameRef.current);
+			frameRef.current = null;
+		}
+	}
+
+	function startProgressClock(playId: number, startIndex: number) {
+		stopProgressClock();
+		const startedAt = performance.now();
+		const startOffset = getChordStartTime(startIndex);
+
+		const tick = () => {
+			if (playId !== playIdRef.current) return;
+			const nextElapsed = Math.min(
+				totalDuration,
+				startOffset + (performance.now() - startedAt) / 1000,
+			);
+			setElapsed(nextElapsed);
+			if (nextElapsed < totalDuration) {
+				frameRef.current = requestAnimationFrame(tick);
+			}
+		};
+
+		setElapsed(startOffset);
+		frameRef.current = requestAnimationFrame(tick);
+	}
+
+	async function playFrom(startIndex: number) {
+		const playId = ++playIdRef.current;
+		const sequence = chords.slice(startIndex).map((label) => chordToNotes(label));
+		setIsPlaying(true);
+		await preloadPianoSamples();
+		if (playId !== playIdRef.current) return;
+		startProgressClock(playId, startIndex);
+		await playPianoChords(sequence, {
+			onChordStart: (index) => {
+				if (playId === playIdRef.current) {
+					setActiveChord(chords[startIndex + index] ?? null);
+				}
+			},
+			onEnded: () => {
+				if (playId === playIdRef.current) {
+					stopProgressClock();
+					setIsPlaying(false);
+					setActiveChord(null);
+					setElapsed(0);
+				}
+			},
+		});
+	}
+
+	function handlePlayToggle() {
+		if (isPlaying) {
+			playIdRef.current += 1;
+			stopPianoPlayback();
+			stopProgressClock();
+			setIsPlaying(false);
+			setActiveChord(null);
+			setElapsed(0);
+			return;
+		}
+
+		void playFrom(0);
+	}
+
+	function handleTimelineClick(event: React.MouseEvent<HTMLButtonElement>) {
+		const rect = event.currentTarget.getBoundingClientRect();
+		const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+		const targetTime = ratio * totalDuration;
+		let startIndex = 0;
+
+		for (let index = 0; index < chords.length; index += 1) {
+			if (targetTime >= getChordStartTime(index)) {
+				startIndex = index;
+			}
+		}
+
+		void playFrom(startIndex);
+	}
+
+	function handleScoreClick(event: React.MouseEvent<HTMLDivElement>) {
+		const svg = containerRef.current?.querySelector('svg');
+		const boxes = measureBoxesRef.current;
+		if (!svg || boxes.length === 0) return;
+
+		const rect = svg.getBoundingClientRect();
+		const viewBox = svg.viewBox.baseVal;
+		const x =
+			viewBox.width > 0
+				? viewBox.x + ((event.clientX - rect.left) / rect.width) * viewBox.width
+				: boxes[0].left;
+
+		const hit =
+			boxes.find((box) => x >= box.left && x <= box.right) ??
+			boxes.reduce((closest, box) => {
+				const closestDistance = Math.abs(x - (closest.left + closest.right) / 2);
+				const boxDistance = Math.abs(x - (box.left + box.right) / 2);
+				return boxDistance < closestDistance ? box : closest;
+			});
+
+		void playFrom(hit.index);
+	}
+
+	return (
+		<section className="piano-sheet" aria-label={`Piano sheet: ${chords.join(', ')}`}>
+			<div
+				ref={containerRef}
+				className="piano-sheet-score"
+				onClick={handleScoreClick}
+				role="img"
+			/>
+			<div className="piano-sheet-controls">
+				<button type="button" className="piano-sheet-play" onClick={handlePlayToggle}>
+					{isPlaying ? '停止' : '播放'}
+				</button>
+				<div className="piano-sheet-timeline-wrap">
+					<button
+						type="button"
+						className="piano-sheet-timeline"
+						onClick={handleTimelineClick}
+						aria-label="播放時間軸"
+					>
+						<span
+							className="piano-sheet-timeline-fill"
+							style={{ width: `${totalDuration > 0 ? (elapsed / totalDuration) * 100 : 0}%` }}
+						/>
+					</button>
+					<p className="piano-sheet-time">
+						{formatTime(elapsed)} / {formatTime(totalDuration)}
+					</p>
+				</div>
+				{activeChord ? <p className="piano-sheet-status">正在播放 {activeChord}</p> : null}
+			</div>
+			<style>{`
+				.piano-sheet {
+					margin: 1.25rem 0 0.5rem;
+				}
+				.piano-sheet-score {
+					display: flex;
+					justify-content: center;
+					align-items: center;
+					overflow-x: auto;
+					background: #fff;
+					padding: 1.5rem;
+					cursor: pointer;
+				}
+				.piano-sheet-score svg {
+					display: block;
+					width: min(100%, 42rem);
+					height: auto;
+					margin: 0 auto;
+				}
+				.piano-sheet-controls {
+					display: flex;
+					align-items: center;
+					gap: 0.85rem;
+					margin-top: 0.7rem;
+					flex-wrap: wrap;
+				}
+				.piano-sheet-timeline-wrap {
+					display: flex;
+					align-items: center;
+					gap: 0.6rem;
+					flex: 1;
+					min-width: 12rem;
+				}
+				.piano-sheet-timeline {
+					appearance: none;
+					position: relative;
+					flex: 1;
+					height: 0.45rem;
+					padding: 0;
+					border: 0;
+					border-radius: 999px;
+					background: var(--line);
+					cursor: pointer;
+					overflow: hidden;
+				}
+				.piano-sheet-timeline-fill {
+					display: block;
+					height: 100%;
+					background: var(--text);
+				}
+				.piano-sheet-time {
+					margin: 0;
+					min-width: 4.8rem;
+					font-size: 0.8125rem;
+					color: var(--text-muted);
+					font-variant-numeric: tabular-nums;
+				}
+				.piano-sheet-play {
+					appearance: none;
+					border: 1px solid var(--line);
+					background: var(--bg-soft);
+					color: var(--text);
+					font: inherit;
+					font-size: 0.875rem;
+					letter-spacing: 0.04em;
+					padding: 0.35rem 0.9rem;
+					cursor: pointer;
+				}
+				.piano-sheet-play:hover {
+					border-color: var(--text-muted);
+				}
+				.piano-sheet-status {
+					margin: 0;
+					font-size: 0.8125rem;
+					color: var(--text-muted);
+				}
+			`}</style>
+		</section>
+	);
+}

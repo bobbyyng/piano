@@ -8,6 +8,18 @@ astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
+## Verification
+
+Do not remotely open, browse, or click through the site to test changes.
+
+After making changes, run the production build and confirm it succeeds:
+
+```
+pnpm build
+```
+
+A successful build is enough. Do not deploy, and do not use a browser or remote session to check the local or live site unless asked.
+
 ## Documentation
 
 Full documentation: https://docs.astro.build
