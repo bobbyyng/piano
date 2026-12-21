@@ -7,13 +7,13 @@ import { blogCategoryLabels, formatBlogDate } from '../../lib/blog';
 const { id } = Astro.params;
 
 if (id === undefined) {
-	return new Response(null, { status: 404, statusText: '找不到頁面' });
+	return Astro.rewrite('/404');
 }
 
 const post = await getEntry('blog', id);
 
 if (post === undefined) {
-	return new Response(null, { status: 404, statusText: '找不到頁面' });
+	return Astro.rewrite('/404');
 }
 
 const { Content, headings } = await render(post);
