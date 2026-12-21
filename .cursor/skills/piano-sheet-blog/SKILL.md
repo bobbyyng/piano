@@ -40,7 +40,20 @@ import PianoSheet from '../../components/PianoSheet';
 <PianoSheet client:only="react" chords={['C', 'Am', 'G7', 'C']} />
 ```
 
-5. Keep whole notes, treble clef, and the existing `PianoSheet` component. Do not invent a second staff renderer.
+5. When a post needs to show a scale, use the same staff:
+
+```mdx
+<PianoSheet client:only="react" scale="C" />
+<PianoSheet client:only="react" scale="C" mode="natural-minor" />
+<PianoSheet client:only="react" scale="C" mode="harmonic-minor" />
+<PianoSheet client:only="react" scale="C" mode="melodic-minor" />
+<PianoSheet client:only="react" scale="C" mode="major-pentatonic" />
+<PianoSheet client:only="react" scale="C" mode="minor-pentatonic" />
+```
+
+`mode` can be `major`, `natural-minor`, `harmonic-minor`, `melodic-minor`, `major-pentatonic`, `minor-pentatonic`, `shang`, `jue`, `zhi`, `dominant-pentatonic`, `hirajoshi`, `in-sen`, `iwato`, or `kumoi`. Use `direction="down"` for a descending scale.
+
+6. Keep whole notes, treble clef, and the existing `PianoSheet` component. Do not invent a second staff renderer. Do not write scale notes as a plain letter list.
 
 ## Supported symbols
 

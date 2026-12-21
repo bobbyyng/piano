@@ -1,5 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { chordToNotes, type StaffNote } from '../lib/chords';
+import {
+	chordToNotes,
+	formatNote,
+	parseStaffNote,
+	scaleNotes,
+	type ScaleMode,
+	type StaffNote,
+} from '../lib/chords';
 import {
 	getChordStartTime,
 	getSequenceDuration,
@@ -9,7 +16,16 @@ import {
 } from '../lib/piano-audio';
 
 type PianoSheetProps = {
-	chords: string[];
+	chords?: string[];
+	scale?: string;
+	mode?: ScaleMode;
+	direction?: 'up' | 'down';
+	notes?: string[];
+};
+
+type SheetItem = {
+	label: string;
+	notes: StaffNote[];
 };
 
 type MeasureBox = {
@@ -17,6 +33,9 @@ type MeasureBox = {
 	left: number;
 	right: number;
 };
+
+const SCALE_DURATION = 0.55;
+const SCALE_GAP = 0.08;
 
 function toVexKey(note: StaffNote): string {
 	return `${note.letter.toLowerCase()}/${note.octave}`;
@@ -29,18 +48,60 @@ function formatTime(seconds: number): string {
 	return `${minutes}:${rest.toString().padStart(2, '0')}`;
 }
 
-export default function PianoSheet({ chords }: PianoSheetProps) {
+function getSheetItems(
+	chords: string[] | undefined,
+	scale: string | undefined,
+	mode: ScaleMode,
+	direction: 'up' | 'down',
+	notes: string[] | undefined,
+): SheetItem[] {
+	if (notes) {
+		return notes.map((symbol) => {
+			const note = parseStaffNote(symbol);
+			return {
+				label: formatNote(note).replace(/\d$/, ''),
+				notes: [note],
+			};
+		});
+	}
+
+	if (scale) {
+		const scaleTones = scaleNotes(scale, mode);
+		const ordered = direction === 'down' ? [...scaleTones].reverse() : scaleTones;
+		return ordered.map((note) => ({
+			label: formatNote(note).replace(/\d$/, ''),
+			notes: [note],
+		}));
+	}
+
+	return (chords ?? []).map((label) => ({
+		label,
+		notes: chordToNotes(label),
+	}));
+}
+
+export default function PianoSheet({
+	chords,
+	scale,
+	mode = 'major',
+	direction = 'up',
+	notes,
+}: PianoSheetProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const measureBoxesRef = useRef<MeasureBox[]>([]);
 	const reactId = useId();
 	const elementId = `piano-sheet-${reactId.replace(/:/g, '')}`;
-	const chordKey = chords.join('|');
+	const items = getSheetItems(chords, scale, mode, direction, notes);
+	const itemKey = items.map((item) => item.label).join('|');
+	const isScaleLike = Boolean(scale || notes);
+	const noteDuration = isScaleLike ? SCALE_DURATION : undefined;
+	const noteGap = isScaleLike ? SCALE_GAP : undefined;
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [activeChord, setActiveChord] = useState<string | null>(null);
 	const [elapsed, setElapsed] = useState(0);
 	const playIdRef = useRef(0);
 	const frameRef = useRef<number | null>(null);
-	const totalDuration = getSequenceDuration(chords.length);
+	const totalDuration = getSequenceDuration(items.length, noteDuration, noteGap);
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -62,10 +123,10 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 			containerRef.current.innerHTML = '';
 			containerRef.current.id = elementId;
 
-			const longestLabel = Math.max(...chords.map((label) => label.length), 1);
+			const longestLabel = Math.max(...items.map((item) => item.label.length), 1);
 			const firstWidth = Math.max(168, 88 + longestLabel * 10);
-			const measureWidth = Math.max(118, 48 + longestLabel * 10);
-			const width = 16 + firstWidth + Math.max(chords.length - 1, 0) * measureWidth;
+			const measureWidth = Math.max(isScaleLike ? 72 : 118, 48 + longestLabel * 10);
+			const width = 16 + firstWidth + Math.max(items.length - 1, 0) * measureWidth;
 			const height = 230;
 			const vf = new Factory({
 				renderer: {
@@ -79,9 +140,9 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 
 			const boxes: MeasureBox[] = [];
 			let x = 8;
-			chords.forEach((label, index) => {
+			items.forEach((item, index) => {
 				const isFirst = index === 0;
-				const isLast = index === chords.length - 1;
+				const isLast = index === items.length - 1;
 				const staveWidth = isFirst ? firstWidth : measureWidth;
 				const stave = vf.Stave({ x, y: 36, width: staveWidth });
 
@@ -93,20 +154,19 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 					stave.setEndBarType(BarlineType.END);
 				}
 
-				const notes = chordToNotes(label);
 				const chord = vf.StaveNote({
-					keys: notes.map(toVexKey),
+					keys: item.notes.map(toVexKey),
 					duration: 'w',
 				});
 
-				notes.forEach((note, noteIndex) => {
+				item.notes.forEach((note, noteIndex) => {
 					if (note.accidental) {
 						chord.addModifier(vf.Accidental({ type: note.accidental }), noteIndex);
 					}
 				});
 
 				chord.addModifier(
-					vf.ChordSymbol({ vJustify: 'top', hJustify: 'center' }).addText(label),
+					vf.ChordSymbol({ vJustify: 'top', hJustify: 'center' }).addText(item.label),
 				);
 
 				const voice = vf.Voice({ time: { numBeats: 4, beatValue: 4 } }).addTickables([chord]);
@@ -137,7 +197,7 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 			cancelled = true;
 			container.innerHTML = '';
 		};
-	}, [chordKey, chords, elementId]);
+	}, [itemKey, elementId, isScaleLike]);
 
 	useEffect(() => {
 		return () => {
@@ -158,7 +218,7 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 	function startProgressClock(playId: number, startIndex: number) {
 		stopProgressClock();
 		const startedAt = performance.now();
-		const startOffset = getChordStartTime(startIndex);
+		const startOffset = getChordStartTime(startIndex, noteDuration, noteGap);
 
 		const tick = () => {
 			if (playId !== playIdRef.current) return;
@@ -178,15 +238,17 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 
 	async function playFrom(startIndex: number) {
 		const playId = ++playIdRef.current;
-		const sequence = chords.slice(startIndex).map((label) => chordToNotes(label));
+		const sequence = items.slice(startIndex).map((item) => item.notes);
 		setIsPlaying(true);
 		await preloadPianoSamples();
 		if (playId !== playIdRef.current) return;
 		startProgressClock(playId, startIndex);
 		await playPianoChords(sequence, {
+			chordDuration: noteDuration,
+			gap: noteGap,
 			onChordStart: (index) => {
 				if (playId === playIdRef.current) {
-					setActiveChord(chords[startIndex + index] ?? null);
+					setActiveChord(items[startIndex + index]?.label ?? null);
 				}
 			},
 			onEnded: () => {
@@ -220,8 +282,8 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 		const targetTime = ratio * totalDuration;
 		let startIndex = 0;
 
-		for (let index = 0; index < chords.length; index += 1) {
-			if (targetTime >= getChordStartTime(index)) {
+		for (let index = 0; index < items.length; index += 1) {
+			if (targetTime >= getChordStartTime(index, noteDuration, noteGap)) {
 				startIndex = index;
 			}
 		}
@@ -253,7 +315,7 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 	}
 
 	return (
-		<section className="piano-sheet" aria-label={`Piano sheet: ${chords.join(', ')}`}>
+		<section className="piano-sheet" aria-label={`五線譜：${items.map((item) => item.label).join('、')}`}>
 			<div
 				ref={containerRef}
 				className="piano-sheet-score"
@@ -292,6 +354,7 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 					align-items: center;
 					overflow-x: auto;
 					background: #fff;
+					border: 1px solid var(--line);
 					padding: 1.5rem;
 					cursor: pointer;
 				}
@@ -335,19 +398,21 @@ export default function PianoSheet({ chords }: PianoSheetProps) {
 				.piano-sheet-time {
 					margin: 0;
 					min-width: 4.8rem;
-					font-size: 0.8125rem;
+					font-family: var(--font-mono);
+					font-size: 0.75rem;
 					color: var(--text-muted);
 					font-variant-numeric: tabular-nums;
 				}
 				.piano-sheet-play {
 					appearance: none;
-					border: 1px solid var(--line);
-					background: var(--bg-soft);
+					border: 1px solid var(--text);
+					border-radius: 999px;
+					background: transparent;
 					color: var(--text);
 					font: inherit;
-					font-size: 0.875rem;
+					font-size: 0.8125rem;
 					letter-spacing: 0.04em;
-					padding: 0.35rem 0.9rem;
+					padding: 0.35rem 0.95rem;
 					cursor: pointer;
 				}
 				.piano-sheet-play:hover {

@@ -1,177 +1,359 @@
 ---
 import { getCollection } from 'astro:content';
+import SiteHeader from '../components/SiteHeader.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+	blogCategories,
+	blogCategoryLabels,
+	formatBlogDate,
+	isBlogCategory,
+	type BlogCategory,
+} from '../lib/blog';
 
 const posts = (await getCollection('blog')).sort(
 	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+
+const selectedCategoryParam = Astro.url.searchParams.get('category');
+const selectedCategory = isBlogCategory(selectedCategoryParam) ? selectedCategoryParam : null;
+const query = Astro.url.searchParams.get('q')?.trim() ?? '';
+const normalizedQuery = query.toLowerCase();
+
+const filteredPosts = posts.filter((post) => {
+	const matchesCategory = selectedCategory === null || post.data.category === selectedCategory;
+	const haystack = `${post.data.title} ${post.data.description}`.toLowerCase();
+	const matchesQuery = normalizedQuery.length === 0 || haystack.includes(normalizedQuery);
+	return matchesCategory && matchesQuery;
+});
+
+function categoryHref(category: BlogCategory | null) {
+	const params = new URLSearchParams();
+	if (category) params.set('category', category);
+	if (query) params.set('q', query);
+	const search = params.toString();
+	return search ? `/?${search}` : '/';
+}
+
+const categoryCounts = Object.fromEntries(
+	blogCategories.map((category) => [
+		category,
+		posts.filter((post) => post.data.category === category).length,
+	]),
+) as Record<BlogCategory, number>;
 ---
 
-<BaseLayout title="Piano — Bobby Yeung">
+<BaseLayout title="鋼琴筆記">
 	<div class="page">
-		<header class="header">
-			<p class="brand">Piano</p>
-			<p class="byline">Bobby Yeung</p>
-		</header>
+		<SiteHeader />
 
 		<main class="main">
 			{
 				posts.length === 0 ? (
 					<section class="empty" aria-labelledby="empty-heading">
-						<h1 id="empty-heading" class="empty-title">
-							No posts yet
-						</h1>
-						<p class="empty-copy">
-							This space will hold piano practice notes. Nothing has been published here so
-							far.
-						</p>
+						<h2 id="empty-heading">還沒有筆記</h2>
+						<p>這裡會放鋼琴練習筆記。目前還沒有發布任何內容。</p>
 					</section>
 				) : (
-					<section class="posts" aria-labelledby="posts-heading">
-						<h1 id="posts-heading" class="posts-title">
-							Notes
-						</h1>
-						<ul class="post-list">
-							{posts.map((post) => (
-								<li>
-									<a class="post-link" href={`/blog/${post.id}`}>
-										<span class="post-title">{post.data.title}</span>
-										<span class="post-desc">{post.data.description}</span>
-									</a>
-								</li>
-							))}
-						</ul>
+					<section class="index" aria-labelledby="posts-heading">
+						<div class="index-head">
+							<h2 id="posts-heading">
+								筆記<sup>({filteredPosts.length})</sup>
+							</h2>
+						</div>
+
+						<div class="index-body">
+							<aside class="filters" aria-label="篩選">
+								<div class="filter-head">
+									<p>/ 篩選</p>
+									{(selectedCategory || query) && (
+										<a class="clear" href="/">
+											清除篩選
+										</a>
+									)}
+								</div>
+
+								<form class="search" method="get" action="/">
+									{selectedCategory && (
+										<input type="hidden" name="category" value={selectedCategory} />
+									)}
+									<label>
+										<span class="sr-only">搜尋筆記</span>
+										<input
+											type="search"
+											name="q"
+											value={query}
+											placeholder="搜尋筆記"
+											autocomplete="off"
+										/>
+									</label>
+								</form>
+
+								<p class="filter-label">/ 主題</p>
+								<ul class="topic-list">
+									<li>
+										<a
+											class:list={['topic', { active: selectedCategory === null }]}
+											href={categoryHref(null)}
+											aria-current={selectedCategory === null ? 'page' : undefined}
+										>
+											<span class="box" aria-hidden="true"></span>
+											全部 ({posts.length})
+										</a>
+									</li>
+									{blogCategories.map((category) => (
+										<li>
+											<a
+												class:list={['topic', { active: selectedCategory === category }]}
+												href={categoryHref(category)}
+												aria-current={selectedCategory === category ? 'page' : undefined}
+											>
+												<span class="box" aria-hidden="true"></span>
+												{blogCategoryLabels[category]} ({categoryCounts[category]})
+											</a>
+										</li>
+									))}
+								</ul>
+							</aside>
+
+							<div class="table">
+								<div class="table-head" aria-hidden="true">
+									<span>/ 日期</span>
+									<span>/ 標題</span>
+									<span>/ 主題</span>
+								</div>
+
+								{filteredPosts.length === 0 ? (
+									<p class="no-results">沒有符合這個篩選的筆記。</p>
+								) : (
+									<ul class="rows">
+										{filteredPosts.map((post) => (
+											<li>
+												<a class="row" href={`/blog/${post.id}`}>
+													<span class="date">{formatBlogDate(post.data.pubDate)}</span>
+													<span class="name">
+														<span class="title">{post.data.title}</span>
+														<span class="summary">{post.data.description}</span>
+													</span>
+													<span class="topic-name">{blogCategoryLabels[post.data.category]}</span>
+												</a>
+											</li>
+										))}
+									</ul>
+								)}
+							</div>
+						</div>
 					</section>
 				)
 			}
 		</main>
-
-		<footer class="footer">
-			<p>piano.bobbyyeung.com</p>
-		</footer>
 	</div>
 </BaseLayout>
 
 <style>
 	.page {
-		display: flex;
-		flex-direction: column;
-		min-height: 100vh;
-		width: min(72rem, calc(100% - 3rem));
+		position: relative;
+		width: min(72rem, calc(100% - 2.5rem));
 		margin: 0 auto;
-		padding: 4.5rem 0 3rem;
+		padding: 0 0 3rem;
 	}
 
-	.header {
-		animation: rise 0.9s ease both;
-	}
-
-	.brand {
+	.filter-head p,
+	.filter-label,
+	.table-head {
 		margin: 0;
-		font-family: var(--font-display);
-		font-size: clamp(3.25rem, 10vw, 5rem);
-		font-weight: 400;
-		letter-spacing: -0.02em;
-		line-height: 0.95;
-	}
-
-	.byline {
-		margin: 1rem 0 0;
-		font-size: 0.9375rem;
-		font-weight: 400;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
 		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
 	.main {
-		flex: 1;
-		display: flex;
-		align-items: center;
-		padding: 5rem 0;
-		animation: rise 0.9s ease 0.12s both;
+		padding: 2.5rem 0 3.5rem;
 	}
 
-	.empty,
-	.posts {
-		width: 100%;
-		padding-top: 2rem;
-		border-top: 1px solid var(--line);
-	}
-
-	.empty-title,
-	.posts-title {
+	.empty h2,
+	.index-head h2 {
 		margin: 0;
-		font-family: var(--font-display);
-		font-size: clamp(1.75rem, 4vw, 2.25rem);
-		font-weight: 400;
-		font-style: italic;
-		letter-spacing: -0.01em;
+		font-size: clamp(2.4rem, 6vw, 4rem);
+		font-weight: 500;
+		letter-spacing: -0.05em;
+		line-height: 0.95;
 	}
 
-	.empty-copy {
-		margin: 1rem 0 0;
-		max-width: 28rem;
+	.index-head sup {
+		margin-left: 0.2rem;
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		font-weight: 400;
+		letter-spacing: 0;
 		color: var(--text-muted);
 	}
 
-	.post-list {
-		margin: 1.5rem 0 0;
+	.empty p,
+	.no-results {
+		margin: 1rem 0 0;
+		color: var(--text-secondary);
+	}
+
+	.index-body {
+		display: grid;
+		grid-template-columns: 15rem minmax(0, 1fr);
+		gap: 2rem;
+		margin-top: 1.75rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.filter-head {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.75rem;
+		align-items: baseline;
+	}
+
+	.clear {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		color: var(--text-muted);
+	}
+
+	.search {
+		margin-top: 0.9rem;
+	}
+
+	.search input {
+		width: 100%;
+		padding: 0.55rem 0.65rem;
+		border: 1px solid var(--line);
+		border-radius: 2px;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		font-size: 0.875rem;
+	}
+
+	.filter-label {
+		margin-top: 1.25rem;
+	}
+
+	.topic-list {
+		margin: 0.7rem 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.post-list li + li {
-		margin-top: 1.25rem;
-		padding-top: 1.25rem;
-		border-top: 1px solid var(--line);
+	.topic-list li + li {
+		margin-top: 0.4rem;
 	}
 
-	.post-link {
+	.topic {
 		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
+		align-items: center;
+		gap: 0.5rem;
+		color: var(--text-secondary);
+		font-size: 0.875rem;
 		text-decoration: none;
 	}
 
-	.post-title {
-		font-family: var(--font-display);
-		font-size: 1.5rem;
-		letter-spacing: -0.01em;
+	.box {
+		width: 0.7rem;
+		height: 0.7rem;
+		border: 1px solid var(--text);
+		background: transparent;
 	}
 
-	.post-desc {
-		color: var(--text-muted);
-		font-size: 0.9375rem;
+	.topic.active {
+		color: var(--text);
 	}
 
-	.footer {
-		animation: rise 0.9s ease 0.24s both;
+	.topic.active .box {
+		background: var(--text);
 	}
 
-	.footer p {
+	.table-head,
+	.row {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem;
+		gap: 1rem;
+		align-items: start;
+	}
+
+	.table-head {
+		padding: 0 0 0.65rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.rows {
 		margin: 0;
-		font-size: 0.8125rem;
-		letter-spacing: 0.04em;
+		padding: 0;
+		list-style: none;
+	}
+
+	.row {
+		padding: 0.9rem 0;
+		border-bottom: 1px solid var(--line-soft);
+		text-decoration: none;
+	}
+
+	.row:hover .title {
+		text-decoration: underline;
+	}
+
+	.date,
+	.topic-name {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.02em;
 		color: var(--text-muted);
 	}
 
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: translateY(0.6rem);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
+	.topic-name {
+		justify-self: end;
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.header,
-		.main,
-		.footer {
-			animation: none;
+	.name {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		min-width: 0;
+	}
+
+	.title {
+		font-size: 1.05rem;
+		letter-spacing: -0.02em;
+	}
+
+	.summary {
+		color: var(--text-muted);
+		font-size: 0.875rem;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	@media (max-width: 52rem) {
+		.index-body,
+		.table-head,
+		.row {
+			grid-template-columns: 1fr;
+		}
+
+		.table-head {
+			display: none;
+		}
+
+		.topic-name {
+			justify-self: start;
 		}
 	}
 </style>

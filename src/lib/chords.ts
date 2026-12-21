@@ -322,3 +322,101 @@ export function chordToNotes(symbol: string): StaffNote[] {
 export function formatNote(note: StaffNote): string {
 	return `${note.letter}${note.accidental ?? ''}${note.octave}`;
 }
+
+export function parseStaffNote(symbol: string): StaffNote {
+	const match = normalizeChordSymbol(symbol).match(/^([A-G])([#b]?)(\d)$/);
+	if (!match) {
+		throw new Error(`Unsupported note symbol: ${symbol}`);
+	}
+
+	return {
+		letter: match[1] as StaffNote['letter'],
+		octave: Number(match[3]),
+		...(match[2] ? { accidental: match[2] as Accidental } : {}),
+	};
+}
+
+export type ScaleMode =
+	| 'major'
+	| 'natural-minor'
+	| 'harmonic-minor'
+	| 'melodic-minor'
+	| 'major-pentatonic'
+	| 'minor-pentatonic'
+	| 'shang'
+	| 'jue'
+	| 'zhi'
+	| 'dominant-pentatonic'
+	| 'hirajoshi'
+	| 'in-sen'
+	| 'iwato'
+	| 'kumoi';
+
+const SCALE_PATTERNS: Record<ScaleMode, { letterSteps: number[]; semitoneSteps: number[] }> = {
+	major: { letterSteps: [1, 1, 1, 1, 1, 1, 1], semitoneSteps: [2, 2, 1, 2, 2, 2, 1] },
+	'natural-minor': { letterSteps: [1, 1, 1, 1, 1, 1, 1], semitoneSteps: [2, 1, 2, 2, 1, 2, 2] },
+	'harmonic-minor': { letterSteps: [1, 1, 1, 1, 1, 1, 1], semitoneSteps: [2, 1, 2, 2, 1, 3, 1] },
+	'melodic-minor': { letterSteps: [1, 1, 1, 1, 1, 1, 1], semitoneSteps: [2, 1, 2, 2, 2, 2, 1] },
+	'major-pentatonic': { letterSteps: [1, 1, 2, 1, 2], semitoneSteps: [2, 2, 3, 2, 3] },
+	'minor-pentatonic': { letterSteps: [2, 1, 1, 2, 1], semitoneSteps: [3, 2, 2, 3, 2] },
+	shang: { letterSteps: [1, 2, 1, 2, 1], semitoneSteps: [2, 3, 2, 3, 2] },
+	jue: { letterSteps: [2, 1, 2, 1, 1], semitoneSteps: [3, 2, 3, 2, 2] },
+	zhi: { letterSteps: [1, 2, 1, 1, 2], semitoneSteps: [2, 3, 2, 2, 3] },
+	'dominant-pentatonic': { letterSteps: [1, 1, 2, 2, 1], semitoneSteps: [2, 2, 3, 3, 2] },
+	hirajoshi: { letterSteps: [1, 1, 2, 1, 2], semitoneSteps: [2, 1, 4, 1, 4] },
+	'in-sen': { letterSteps: [1, 2, 1, 2, 1], semitoneSteps: [1, 4, 2, 3, 2] },
+	iwato: { letterSteps: [1, 2, 1, 2, 1], semitoneSteps: [1, 4, 1, 4, 2] },
+	kumoi: { letterSteps: [1, 1, 2, 1, 2], semitoneSteps: [2, 1, 4, 2, 3] },
+};
+
+export function scaleNotes(rootSymbol: string, mode: ScaleMode = 'major'): StaffNote[] {
+	const match = normalizeChordSymbol(rootSymbol).match(/^([A-G])([#b]?)$/);
+	if (!match) {
+		throw new Error(`Unsupported scale root: ${rootSymbol}`);
+	}
+
+	const rootLetter = match[1] as StaffNote['letter'];
+	const rootAccidental = match[2];
+	const root: StaffNote = {
+		letter: rootLetter,
+		octave: 4,
+		...(rootAccidental ? { accidental: rootAccidental as Accidental } : {}),
+	};
+	const notes = [root];
+	const pattern = SCALE_PATTERNS[mode];
+	let letterIndex = LETTERS.indexOf(rootLetter);
+	let octave = 4;
+	let semitone =
+		NATURAL_SEMITONES[rootLetter] + accidentalOffset(rootAccidental) + 12 * 4;
+
+	pattern.semitoneSteps.forEach((step, index) => {
+		const previousIndex = letterIndex;
+		letterIndex = (letterIndex + pattern.letterSteps[index]) % 7;
+		if (letterIndex <= previousIndex) octave += 1;
+		semitone += step;
+
+		const letter = LETTERS[letterIndex];
+		const natural = NATURAL_SEMITONES[letter] + 12 * octave;
+		const diff = semitone - natural;
+
+		if (diff === 0) {
+			notes.push({ letter, octave });
+		} else if (diff === 1) {
+			notes.push({ letter, octave, accidental: '#' });
+		} else if (diff === -1) {
+			notes.push({ letter, octave, accidental: 'b' });
+		} else if (diff === 2) {
+			notes.push({ letter, octave, accidental: '#' });
+		} else if (diff === -2) {
+			notes.push({ letter, octave, accidental: 'b' });
+		} else {
+			throw new Error(`Cannot spell ${mode} scale from ${rootSymbol}`);
+		}
+	});
+
+	return notes;
+}
+
+export function majorScaleNotes(rootSymbol: string): StaffNote[] {
+	return scaleNotes(rootSymbol, 'major');
+}

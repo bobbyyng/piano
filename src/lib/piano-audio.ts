@@ -47,13 +47,21 @@ export const PLAYBACK_LEAD_IN = 0.04;
 export const CHORD_DURATION = 1.45;
 export const CHORD_GAP = 0.18;
 
-export function getSequenceDuration(chordCount: number): number {
+export function getSequenceDuration(
+	chordCount: number,
+	chordDuration = CHORD_DURATION,
+	gap = CHORD_GAP,
+): number {
 	if (chordCount <= 0) return 0;
-	return PLAYBACK_LEAD_IN + chordCount * CHORD_DURATION + Math.max(chordCount - 1, 0) * CHORD_GAP;
+	return PLAYBACK_LEAD_IN + chordCount * chordDuration + Math.max(chordCount - 1, 0) * gap;
 }
 
-export function getChordStartTime(index: number): number {
-	return PLAYBACK_LEAD_IN + index * (CHORD_DURATION + CHORD_GAP);
+export function getChordStartTime(
+	index: number,
+	chordDuration = CHORD_DURATION,
+	gap = CHORD_GAP,
+): number {
+	return PLAYBACK_LEAD_IN + index * (chordDuration + gap);
 }
 
 function getAudioContext(): AudioContext {

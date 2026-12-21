@@ -1,0 +1,138 @@
+---
+title: 什麼是五聲音階？
+description: 五聲音階怎麼排出來，以及宮商角徵羽分別代表什麼位置。
+pubDate: 2026-12-21
+category: scales
+---
+
+import PianoSheet from '../../components/PianoSheet';
+
+五聲音階（pentatonic scale）在很多古老文明裡都出現過。有意思的是，它不像某一個地方先發明、再傳到別處，而是不同文化各自走出了很接近的五聲音階。這也讓人猜想：它背後大概跟著某種自然的音高關係。
+
+## 大調五聲音階
+
+字面上，任何剛好五個音的音階都可以叫五聲音階。如果沒有特別說明，平常講的通常是大調五聲音階（major pentatonic scale）。
+
+最簡單的排法，是拿一條大調音階，去掉第四音和第七音。下面先聽 C 大調，再聽拿掉那兩個音之後的樣子。
+
+<PianoSheet client:only="react" scale="C" />
+
+<PianoSheet client:only="react" scale="C" mode="major-pentatonic" />
+
+其他起點也一樣：先排出同樣的距離關係，再把五個音放到同一個八度裡。重點是音程模式，不是固定某一組音名。
+
+## 為什麼說它跟自然現象有關
+
+很早以前，人們常用簡單整數比來決定音高。頻率變成兩倍，就是高八度。八度很穩，但它還是同一個音名，並沒有生出新的音。
+
+下一個簡單比例是 2:3，也就是完全五度（perfect fifth）。從一個音出發，不斷往上疊完全五度，就會得到一串新的音。把這些音收回到同一個八度，排出來的正好是大調五聲音階。
+
+這也是為什麼很多文明能各自碰到同一組音：完全五度本來就藏在簡單的頻率關係裡。
+
+## 小調五聲音階
+
+有大調五聲音階，也就有小調五聲音階（minor pentatonic scale）。它其實是同一組五個音，只是換一個音當起點。
+
+大調五聲音階從主音出發；小調五聲音階則從另一個位置出發，聽起來比較暗。以 C 為起點時，可以直接聽這兩條：
+
+<PianoSheet client:only="react" scale="C" mode="major-pentatonic" />
+
+<PianoSheet client:only="react" scale="C" mode="minor-pentatonic" />
+
+## 宮商角徵羽
+
+中文裡常用「宮、商、角、徵、羽」來稱呼五聲音階裡五個音的相對角色。它們不是固定對應某五個音名，而是對應五個位置。換起點之後，角色跟著移動。
+
+如果把同一組距離關係，分別從五個位置開始排，就會得到五種調式：
+
+- 宮調式：大調五聲音階本身
+- 商調式：從第二個位置起
+- 角調式：從第三個位置起
+- 徵調式：從第四個位置起
+- 羽調式：從第五個位置起，也就是小調五聲音階
+
+以 C 為起音，五種調式如下。
+
+宮：
+
+<PianoSheet client:only="react" scale="C" mode="major-pentatonic" />
+
+商：
+
+<PianoSheet client:only="react" scale="C" mode="shang" />
+
+角：
+
+<PianoSheet client:only="react" scale="C" mode="jue" />
+
+徵：
+
+<PianoSheet client:only="react" scale="C" mode="zhi" />
+
+羽：
+
+<PianoSheet client:only="react" scale="C" mode="minor-pentatonic" />
+
+## 更多五聲音階
+
+五聲音階不只有大調和小調兩種。同一類「五個音」的音階，還可以排出其他色彩。下面都以 C 為起音，方便對照。
+
+### 埃及五聲音階
+
+埃及五聲音階（Egyptian pentatonic）其實就是商調式。它少了大調五聲音階裡的大三度，聽起來比較懸、比較空。
+
+<PianoSheet client:only="react" scale="C" mode="shang" />
+
+### 屬五聲音階
+
+屬五聲音階（dominant pentatonic）保留大三度，但把第七音降低。它有大調的明亮，又帶一點屬和弦的鬆動感。
+
+<PianoSheet client:only="react" scale="C" mode="dominant-pentatonic" />
+
+這些音階都還是五個音，只是距離關係不同，聽起來就會不一樣。
+
+## 流行歌裡怎麼用
+
+流行歌最常用的，其實就是大調五聲音階和小調五聲音階。它們少了比較容易打架的音，所以旋律比較好哼，也比較不容易唱錯。
+
+### 明亮的流行副歌
+
+很多輕快的流行旋律，會圍著大調五聲音階轉。它聽起來開、亮，適合副歌和朗朗上口的 hook。
+
+<PianoSheet client:only="react" scale="C" mode="major-pentatonic" />
+
+配上常見的流行和弦進行，感覺會更清楚：
+
+<PianoSheet client:only="react" chords={['C', 'G', 'Am', 'F']} />
+
+### 比較暗、比較有力的流行
+
+如果歌比較沉、比較有節奏感，常用小調五聲音階。流行、搖滾、R&B 裡都很常見。
+
+<PianoSheet client:only="react" scale="A" mode="minor-pentatonic" />
+
+A 小調五聲音階和 C 大調五聲音階其實是同一組音，只是中心不同。所以同一首歌裡，主歌偏暗、副歌轉亮，也可以共用這五個音。
+
+<PianoSheet client:only="react" chords={['Am', 'F', 'C', 'G']} />
+
+### 流行裡也會碰到的另外兩種
+
+屬五聲音階比較常出現在帶點藍調、放克味道的流行歌裡。
+
+<PianoSheet client:only="react" scale="C" mode="dominant-pentatonic" />
+
+埃及五聲音階則比較懸、比較空，適合做過門或比較特別的旋律色彩。
+
+<PianoSheet client:only="react" scale="C" mode="shang" />
+
+先把大調五聲音階和小調五聲音階聽熟，流行歌裡大半的五聲音階用法就能對上。
+
+## 鋼琴上很好找
+
+在鋼琴上彈 C 起音的大調五聲音階，很容易聽到那種開闊、帶點東方色彩的感覺。
+
+另一個更快的找法，是只彈黑鍵。鋼琴上的五個黑鍵，本身就是一條大調五聲音階。
+
+<PianoSheet client:only="react" scale="F#" mode="major-pentatonic" />
+
+五聲音階常被拿來製造這種色彩，但它不是某一個地區的專利。流行、藍調、搖滾、爵士，到很多民歌裡，都看得到它。

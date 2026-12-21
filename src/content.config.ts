@@ -8,6 +8,7 @@ const blog = defineCollection({
 		title: z.string(),
 		description: z.string(),
 		pubDate: z.coerce.date(),
+		category: z.enum(['scales', 'chords', 'theory']),
 	}),
 });
 
