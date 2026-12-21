@@ -1,4 +1,6 @@
 ---
+import { Font } from 'astro:assets';
+
 interface Props {
 	title?: string;
 	description?: string;
@@ -22,12 +24,9 @@ const {
 		<meta name="description" content={description} />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap"
-			rel="stylesheet"
-		/>
+		<Font cssVariable="--font-inter" preload />
+		<Font cssVariable="--font-ibm-plex-mono" preload />
+		<Font cssVariable="--font-noto-sans-tc" />
 	</head>
 	<body>
 		<slot />
@@ -43,9 +42,9 @@ const {
 		--text-secondary: #424242;
 		--line: #c3c3c3;
 		--line-soft: #dcdcdc;
-		--font-display: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Helvetica Neue', sans-serif;
-		--font-body: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Helvetica Neue', sans-serif;
-		--font-mono: 'IBM Plex Mono', 'Noto Sans TC', 'PingFang TC', ui-monospace, monospace;
+		--font-display: var(--font-inter), var(--font-noto-sans-tc);
+		--font-body: var(--font-inter), var(--font-noto-sans-tc);
+		--font-mono: var(--font-ibm-plex-mono), var(--font-noto-sans-tc);
 	}
 
 	*,
@@ -68,6 +67,7 @@ const {
 		color: var(--text);
 		background: var(--bg);
 		-webkit-font-smoothing: antialiased;
+		font-synthesis: none;
 	}
 
 	a {
