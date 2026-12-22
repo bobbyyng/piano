@@ -1,4 +1,4 @@
-export const blogCategories = ['scales', 'chords', 'theory'] as const;
+export const blogCategories = ['scales', 'chords', 'theory', 'practice'] as const;
 
 export type BlogCategory = (typeof blogCategories)[number];
 
@@ -6,6 +6,7 @@ export const blogCategoryLabels: Record<BlogCategory, string> = {
 	scales: '音階',
 	chords: '和弦',
 	theory: '樂理',
+	practice: '練習',
 };
 
 export function isBlogCategory(value: string | null): value is BlogCategory {
