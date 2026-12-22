@@ -25,7 +25,7 @@ Chord symbols in running text are fine: `C`, `Cm`, `G7`.
 2. Import the staff component:
 
 ```mdx
-import PianoSheet from '../../components/PianoSheet';
+import PianoSheet from '@/components/piano/PianoSheet';
 ```
 
 3. Render the chord on a staff:
@@ -57,6 +57,6 @@ import PianoSheet from '../../components/PianoSheet';
 
 ## Supported symbols
 
-`PianoSheet` accepts symbols parsed by `src/lib/chords.ts`, including `C`, `Cm`, `C7`, `Cmaj7`, `Cm7`, `C13`, `Cadd9`, `Csus4`, `C/E`, `Cdim7`, `Cm7b5`, `Caug`, `Ebmaj13(#11)`, and `Bb9sus`.
+`PianoSheet` accepts symbols parsed by `src/lib/music/theory.ts`, including `C`, `Cm`, `C7`, `Cmaj7`, `Cm7`, `C13`, `Cadd9`, `Csus4`, `C/E`, `Cdim7`, `Cm7b5`, `Caug`, `Ebmaj13(#11)`, and `Bb9sus`.
 
-If a needed symbol is missing, extend the parser in `src/lib/chords.ts` first, then use it in the post.
+If a needed symbol is missing, extend the parser in `src/lib/music/theory.ts` first, then use it in the post.

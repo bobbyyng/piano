@@ -1,0 +1,162 @@
+---
+import {
+	blogCategories,
+	blogCategoryLabels,
+	categoryHref,
+	type BlogCategory,
+} from '../../lib/blog';
+
+interface Props {
+	postsCount: number;
+	selectedCategory: BlogCategory | null;
+	query: string;
+	categoryCounts: Record<BlogCategory, number>;
+}
+
+const { postsCount, selectedCategory, query, categoryCounts } = Astro.props;
+---
+
+<aside class="filters" aria-label="篩選">
+	<div class="filter-head">
+		<p>/ 篩選</p>
+		{
+			(selectedCategory || query) && (
+				<a class="clear" href="/">
+					清除篩選
+				</a>
+			)
+		}
+	</div>
+
+	<form class="search" method="get" action="/">
+		{selectedCategory && <input type="hidden" name="category" value={selectedCategory} />}
+		<label>
+			<span class="sr-only">搜尋筆記</span>
+			<input
+				type="search"
+				name="q"
+				value={query}
+				placeholder="搜尋筆記"
+				autocomplete="off"
+			/>
+		</label>
+	</form>
+
+	<p class="filter-label">/ 主題</p>
+	<ul class="topic-list">
+		<li>
+			<a
+				class:list={['topic', { active: selectedCategory === null }]}
+				href={categoryHref(null, query)}
+				aria-current={selectedCategory === null ? 'page' : undefined}
+			>
+				<span class="box" aria-hidden="true"></span>
+				全部 ({postsCount})
+			</a>
+		</li>
+		{
+			blogCategories.map((category) => (
+				<li>
+					<a
+						class:list={['topic', { active: selectedCategory === category }]}
+						href={categoryHref(category, query)}
+						aria-current={selectedCategory === category ? 'page' : undefined}
+					>
+						<span class="box" aria-hidden="true"></span>
+						{blogCategoryLabels[category]} ({categoryCounts[category]})
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</aside>
+
+<style>
+	.filter-head p,
+	.filter-label {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		color: var(--text-muted);
+	}
+
+	.filter-head {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.75rem;
+		align-items: baseline;
+	}
+
+	.clear {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		color: var(--text-muted);
+	}
+
+	.search {
+		margin-top: 0.9rem;
+	}
+
+	.search input {
+		width: 100%;
+		padding: 0.55rem 0.65rem;
+		border: 1px solid var(--line);
+		border-radius: 2px;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		font-size: 0.875rem;
+	}
+
+	.filter-label {
+		margin-top: 1.25rem;
+	}
+
+	.topic-list {
+		margin: 0.7rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.topic-list li + li {
+		margin-top: 0.4rem;
+	}
+
+	.topic {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		color: var(--text-secondary);
+		font-size: 0.875rem;
+		text-decoration: none;
+	}
+
+	.box {
+		width: 0.7rem;
+		height: 0.7rem;
+		border: 1px solid var(--text);
+		background: transparent;
+	}
+
+	.topic.active {
+		color: var(--text);
+	}
+
+	.topic.active .box {
+		background: var(--text);
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+</style>

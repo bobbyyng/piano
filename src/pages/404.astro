@@ -1,12 +1,13 @@
 ---
-import SiteHeader from '../components/SiteHeader.astro';
+import PageShell from '../components/layout/PageShell.astro';
+import SiteHeader from '../components/layout/SiteHeader.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 Astro.response.status = 404;
 ---
 
 <BaseLayout title="找不到頁面 — 鋼琴筆記" description="這一頁不在筆記裡。">
-	<div class="page">
+	<PageShell>
 		<SiteHeader />
 
 		<main class="main">
@@ -20,16 +21,10 @@ Astro.response.status = 404;
 				<a href="/">← 返回首頁</a>
 			</p>
 		</main>
-	</div>
+	</PageShell>
 </BaseLayout>
 
 <style>
-	.page {
-		width: min(72rem, calc(100% - 2.5rem));
-		margin: 0 auto;
-		padding: 0 0 3rem;
-	}
-
 	.main {
 		padding: 3.5rem 0 3.5rem;
 	}

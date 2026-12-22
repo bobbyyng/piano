@@ -336,6 +336,30 @@ export function parseStaffNote(symbol: string): StaffNote {
 	};
 }
 
+const MIDI_PITCH_CLASSES: Array<Pick<StaffNote, 'letter' | 'accidental'>> = [
+	{ letter: 'C' },
+	{ letter: 'C', accidental: '#' },
+	{ letter: 'D' },
+	{ letter: 'D', accidental: '#' },
+	{ letter: 'E' },
+	{ letter: 'F' },
+	{ letter: 'F', accidental: '#' },
+	{ letter: 'G' },
+	{ letter: 'G', accidental: '#' },
+	{ letter: 'A' },
+	{ letter: 'A', accidental: '#' },
+	{ letter: 'B' },
+];
+
+export function midiToStaffNote(midi: number): StaffNote {
+	const pitch = MIDI_PITCH_CLASSES[((midi % 12) + 12) % 12];
+	return {
+		letter: pitch.letter,
+		octave: Math.floor(midi / 12) - 1,
+		...(pitch.accidental ? { accidental: pitch.accidental } : {}),
+	};
+}
+
 export type ScaleMode =
 	| 'major'
 	| 'natural-minor'

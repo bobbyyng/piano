@@ -1,0 +1,102 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import {
+	blogCategories,
+	isBlogCategory,
+	type BlogCategory,
+} from '../../lib/blog';
+import BlogFilters from './BlogFilters.astro';
+import BlogPostList from './BlogPostList.astro';
+
+interface Props {
+	posts: CollectionEntry<'blog'>[];
+}
+
+const { posts } = Astro.props;
+
+const selectedCategoryParam = Astro.url.searchParams.get('category');
+const selectedCategory = isBlogCategory(selectedCategoryParam) ? selectedCategoryParam : null;
+const query = Astro.url.searchParams.get('q')?.trim() ?? '';
+const normalizedQuery = query.toLowerCase();
+
+const filteredPosts = posts.filter((post) => {
+	const matchesCategory = selectedCategory === null || post.data.category === selectedCategory;
+	const haystack = `${post.data.title} ${post.data.description}`.toLowerCase();
+	const matchesQuery = normalizedQuery.length === 0 || haystack.includes(normalizedQuery);
+	return matchesCategory && matchesQuery;
+});
+
+const categoryCounts = Object.fromEntries(
+	blogCategories.map((category) => [
+		category,
+		posts.filter((post) => post.data.category === category).length,
+	]),
+) as Record<BlogCategory, number>;
+---
+
+{
+	posts.length === 0 ? (
+		<section class="empty" aria-labelledby="empty-heading">
+			<h2 id="empty-heading">還沒有筆記</h2>
+			<p>這裡會放鋼琴練習筆記。目前還沒有發布任何內容。</p>
+		</section>
+	) : (
+		<section class="index" aria-labelledby="posts-heading">
+			<div class="index-head">
+				<h2 id="posts-heading">
+					筆記<sup>({filteredPosts.length})</sup>
+				</h2>
+			</div>
+
+			<div class="index-body">
+				<BlogFilters
+					postsCount={posts.length}
+					selectedCategory={selectedCategory}
+					query={query}
+					categoryCounts={categoryCounts}
+				/>
+				<BlogPostList posts={filteredPosts} />
+			</div>
+		</section>
+	)
+}
+
+<style>
+	.empty h2,
+	.index-head h2 {
+		margin: 0;
+		font-size: clamp(2.4rem, 6vw, 4rem);
+		font-weight: 500;
+		letter-spacing: -0.05em;
+		line-height: 0.95;
+	}
+
+	.index-head sup {
+		margin-left: 0.2rem;
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		font-weight: 400;
+		letter-spacing: 0;
+		color: var(--text-muted);
+	}
+
+	.empty p {
+		margin: 1rem 0 0;
+		color: var(--text-secondary);
+	}
+
+	.index-body {
+		display: grid;
+		grid-template-columns: 15rem minmax(0, 1fr);
+		gap: 2rem;
+		margin-top: 1.75rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+	}
+
+	@media (max-width: 52rem) {
+		.index-body {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

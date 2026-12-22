@@ -1,0 +1,112 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatBlogDate } from '../../lib/blog';
+
+interface Props {
+	posts: CollectionEntry<'blog'>[];
+}
+
+const { posts } = Astro.props;
+---
+
+{
+	posts.length > 0 ? (
+		<section class="related" aria-labelledby="related-heading">
+			<div class="related-head">
+				<h2 id="related-heading">/ 相關筆記</h2>
+				<a class="back-home" href="/">
+					← 返回首頁
+				</a>
+			</div>
+			<ul>
+				{posts.map((entry) => (
+					<li>
+						<a href={`/blog/${entry.id}`}>
+							<span class="related-date">{formatBlogDate(entry.data.pubDate)}</span>
+							<span>{entry.data.title}</span>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+	) : (
+		<p class="back-home-only">
+			<a class="back-home" href="/">
+				← 返回首頁
+			</a>
+		</p>
+	)
+}
+
+<style>
+	.related h2,
+	.related-date {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		color: var(--text-muted);
+	}
+
+	.related {
+		margin-top: 3rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.related-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.related ul {
+		margin: 0.9rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.related li + li {
+		border-top: 1px solid var(--line-soft);
+	}
+
+	.related a {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr);
+		gap: 1rem;
+		padding: 0.8rem 0;
+		text-decoration: none;
+	}
+
+	.related a:hover span:last-child {
+		text-decoration: underline;
+	}
+
+	.back-home {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		color: var(--text-muted);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.back-home:hover {
+		color: var(--text);
+	}
+
+	.back-home-only {
+		display: flex;
+		justify-content: flex-end;
+		margin: 3rem 0 0;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--line);
+	}
+
+	@media (max-width: 52rem) {
+		.related a {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

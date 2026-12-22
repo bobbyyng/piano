@@ -6,14 +6,14 @@ import {
 	scaleNotes,
 	type ScaleMode,
 	type StaffNote,
-} from '../lib/chords';
+} from '../../lib/music/theory';
 import {
 	getChordStartTime,
 	getSequenceDuration,
 	playPianoChords,
 	preloadPianoSamples,
 	stopPianoPlayback,
-} from '../lib/piano-audio';
+} from '../../lib/music/audio';
 
 type PianoSheetProps = {
 	chords?: string[];

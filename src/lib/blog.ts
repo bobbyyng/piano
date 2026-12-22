@@ -18,3 +18,11 @@ export function formatBlogDate(date: Date) {
 	const day = String(date.getDate()).padStart(2, '0');
 	return `${year}.${month}.${day}`;
 }
+
+export function categoryHref(category: BlogCategory | null, query = '') {
+	const params = new URLSearchParams();
+	if (category) params.set('category', category);
+	if (query) params.set('q', query);
+	const search = params.toString();
+	return search ? `/?${search}` : '/';
+}

@@ -2,6 +2,7 @@
 import aws from 'astro-sst';
 import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, fontProviders } from 'astro/config';
 
 // https://astro.build/config
@@ -10,6 +11,13 @@ export default defineConfig({
 	output: 'server',
 	adapter: aws(),
 	integrations: [react(), mdx()],
+	vite: {
+		resolve: {
+			alias: {
+				'@': fileURLToPath(new URL('./src', import.meta.url)),
+			},
+		},
+	},
 	fonts: [
 		{
 			provider: fontProviders.google(),

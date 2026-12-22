@@ -1,0 +1,127 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { blogCategoryLabels, formatBlogDate } from '../../lib/blog';
+
+interface Props {
+	posts: CollectionEntry<'blog'>[];
+}
+
+const { posts } = Astro.props;
+---
+
+<div class="table">
+	<div class="table-head" aria-hidden="true">
+		<span>/ 日期</span>
+		<span>/ 標題</span>
+		<span>/ 主題</span>
+	</div>
+
+	{
+		posts.length === 0 ? (
+			<p class="no-results">沒有符合這個篩選的筆記。</p>
+		) : (
+			<ul class="rows">
+				{posts.map((post) => (
+					<li>
+						<a class="row" href={`/blog/${post.id}`}>
+							<span class="date">{formatBlogDate(post.data.pubDate)}</span>
+							<span class="name">
+								<span class="title">{post.data.title}</span>
+								<span class="summary">{post.data.description}</span>
+							</span>
+							<span class="topic-name">{blogCategoryLabels[post.data.category]}</span>
+						</a>
+					</li>
+				))}
+			</ul>
+		)
+	}
+</div>
+
+<style>
+	.table-head {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		color: var(--text-muted);
+	}
+
+	.no-results {
+		margin: 1rem 0 0;
+		color: var(--text-secondary);
+	}
+
+	.table-head,
+	.row {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem;
+		gap: 1rem;
+		align-items: start;
+	}
+
+	.table-head {
+		padding: 0 0 0.65rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.rows {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.row {
+		padding: 0.9rem 0;
+		border-bottom: 1px solid var(--line-soft);
+		text-decoration: none;
+	}
+
+	.row:hover .title {
+		text-decoration: underline;
+	}
+
+	.date,
+	.topic-name {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.02em;
+		color: var(--text-muted);
+	}
+
+	.topic-name {
+		justify-self: end;
+	}
+
+	.name {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		min-width: 0;
+	}
+
+	.title {
+		font-size: 1.05rem;
+		letter-spacing: -0.02em;
+	}
+
+	.summary {
+		color: var(--text-muted);
+		font-size: 0.875rem;
+	}
+
+	@media (max-width: 52rem) {
+		.table-head,
+		.row {
+			grid-template-columns: 1fr;
+		}
+
+		.table-head {
+			display: none;
+		}
+
+		.topic-name {
+			justify-self: start;
+		}
+	}
+</style>

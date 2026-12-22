@@ -1,0 +1,99 @@
+---
+interface Heading {
+	depth: number;
+	slug: string;
+	text: string;
+}
+
+interface Props {
+	headings: Heading[];
+}
+
+const { headings } = Astro.props;
+---
+
+{
+	headings.length > 0 && (
+		<nav class="toc" aria-label="目錄">
+			<p class="toc-title">/ 目錄</p>
+			<ol>
+				{headings.map((heading) => (
+					<li class:list={[{ nested: heading.depth === 3 }]}>
+						<a href={`#${heading.slug}`}>
+							<span class="toc-note" aria-hidden="true">
+								{heading.depth === 3 ? '♪' : '♩'}
+							</span>
+							<span>{heading.text}</span>
+						</a>
+					</li>
+				))}
+			</ol>
+		</nav>
+	)
+}
+
+<style>
+	.toc-title {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.08em;
+		color: var(--text-muted);
+	}
+
+	.toc {
+		position: sticky;
+		top: 1.25rem;
+	}
+
+	.toc ol {
+		margin: 0.8rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.toc li + li {
+		margin-top: 0.45rem;
+	}
+
+	.toc li.nested {
+		padding-left: 0.85rem;
+	}
+
+	.toc a {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--text-secondary);
+		font-size: 0.875rem;
+		text-decoration: none;
+	}
+
+	.toc-note {
+		flex: none;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 0.9rem;
+		font-family: var(--font-mono);
+		font-size: 0.95rem;
+		line-height: 1;
+		color: var(--text-muted);
+	}
+
+	.toc li.nested .toc-note {
+		font-size: 0.78rem;
+	}
+
+	.toc a:hover,
+	.toc a:hover .toc-note {
+		color: var(--text);
+	}
+
+	@media (max-width: 52rem) {
+		.toc {
+			position: static;
+			order: -1;
+		}
+	}
+</style>

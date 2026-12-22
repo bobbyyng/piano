@@ -24,7 +24,7 @@ description: One-line summary.
 pubDate: 2026-12-20
 ---
 
-import PianoSheet from '../../components/PianoSheet';
+import PianoSheet from '@/components/piano/PianoSheet';
 
 Write the article in MDX.
 
@@ -38,14 +38,22 @@ The homepage lists every post. A file named `modern-chord-symbols.mdx` is publis
 ```text
 /
 ├── public/
+│   ├── models/            # 3D piano GLB
+│   └── piano/             # Sample MP3s and attribution
 ├── src/
+│   ├── components/
+│   │   ├── blog/
+│   │   ├── layout/
+│   │   └── piano/
 │   ├── content/
 │   │   └── blog/          # MDX posts
-│   ├── content.config.ts  # Blog collection schema
+│   ├── content.config.ts
 │   ├── layouts/
-│   │   └── BaseLayout.astro
-│   └── pages/
-│       ├── index.astro
-│       └── blog/[id].astro
+│   ├── lib/
+│   │   └── music/
+│   ├── pages/
+│   │   ├── index.astro
+│   │   └── piano.astro
+│   └── styles/
 └── package.json
 ```

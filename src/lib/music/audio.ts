@@ -1,4 +1,4 @@
-import type { Accidental, StaffNote } from './chords';
+import type { Accidental, StaffNote } from './theory';
 
 const LETTER_SEMITONES: Record<StaffNote['letter'], number> = {
 	C: 0,
@@ -18,6 +18,14 @@ const ACCIDENTAL_OFFSET: Record<Accidental, number> = {
 };
 
 const PIANO_SAMPLES = [
+	{ file: 'A0', midi: 21 },
+	{ file: 'C1', midi: 24 },
+	{ file: 'Ds1', midi: 27 },
+	{ file: 'Fs1', midi: 30 },
+	{ file: 'A1', midi: 33 },
+	{ file: 'C2', midi: 36 },
+	{ file: 'Ds2', midi: 39 },
+	{ file: 'Fs2', midi: 42 },
 	{ file: 'A2', midi: 45 },
 	{ file: 'C3', midi: 48 },
 	{ file: 'Ds3', midi: 51 },
@@ -32,6 +40,14 @@ const PIANO_SAMPLES = [
 	{ file: 'Fs5', midi: 78 },
 	{ file: 'A5', midi: 81 },
 	{ file: 'C6', midi: 84 },
+	{ file: 'Ds6', midi: 87 },
+	{ file: 'Fs6', midi: 90 },
+	{ file: 'A6', midi: 93 },
+	{ file: 'C7', midi: 96 },
+	{ file: 'Ds7', midi: 99 },
+	{ file: 'Fs7', midi: 102 },
+	{ file: 'A7', midi: 105 },
+	{ file: 'C8', midi: 108 },
 ] as const;
 
 type PlaybackHandle = {
@@ -193,6 +209,33 @@ export async function preloadPianoSamples(): Promise<void> {
 export function stopPianoPlayback() {
 	activePlayback?.stop();
 	activePlayback = null;
+}
+
+export async function playPianoMidi(midi: number, duration = 0.9): Promise<void> {
+	const context = getAudioContext();
+	if (context.state === 'suspended') {
+		await context.resume();
+	}
+
+	let buffers: Map<number, AudioBuffer> | null = null;
+	try {
+		buffers = await loadPianoSamples(context);
+	} catch {
+		buffers = null;
+	}
+
+	const startTime = context.currentTime;
+	const sources: AudioBufferSourceNode[] = [];
+
+	if (buffers) {
+		playPianoSample(context, context.destination, buffers, midi, startTime, duration, sources);
+	} else {
+		playPianoTone(context, context.destination, midiToFrequency(midi), startTime, duration);
+	}
+}
+
+export async function playPianoNote(note: StaffNote, duration = 0.9): Promise<void> {
+	await playPianoMidi(noteToMidi(note), duration);
 }
 
 export async function playPianoChords(

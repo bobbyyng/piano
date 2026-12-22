@@ -1,0 +1,22 @@
+---
+import PageShell from '../components/layout/PageShell.astro';
+import SiteHeader from '../components/layout/SiteHeader.astro';
+import PianoModel from '../components/piano/PianoModel';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="三角鋼琴 — 鋼琴筆記" description="可旋轉、可用鍵盤彈奏的黑色三角鋼琴。">
+	<PageShell>
+		<SiteHeader />
+
+		<main class="main">
+			<PianoModel client:only="react" />
+		</main>
+	</PageShell>
+</BaseLayout>
+
+<style>
+	.main {
+		padding: 0 0 3.5rem;
+	}
+</style>
