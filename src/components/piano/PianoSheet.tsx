@@ -178,7 +178,8 @@ export default function PianoSheet({
 			vf.draw();
 			measureBoxesRef.current = boxes;
 
-			const svg = containerRef.current.querySelector('svg');
+			const host = containerRef.current;
+			const svg = host.querySelector('svg');
 			if (svg) {
 				const box = svg.getBBox();
 				const pad = 20;
@@ -186,8 +187,16 @@ export default function PianoSheet({
 					'viewBox',
 					`${box.x - pad} ${box.y - pad} ${box.width + pad * 2} ${box.height + pad * 2}`,
 				);
+				svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 				svg.removeAttribute('width');
 				svg.removeAttribute('height');
+				// VexFlow.resize() sets fixed px style.width on both the host and SVG,
+				// which overflows phone viewports and stretches the page.
+				host.style.width = '';
+				host.style.height = '';
+				svg.style.width = '100%';
+				svg.style.height = 'auto';
+				svg.style.maxWidth = '42rem';
 			}
 		}
 
@@ -347,22 +356,32 @@ export default function PianoSheet({
 			<style>{`
 				.piano-sheet {
 					margin: 1.25rem 0 0.5rem;
+					max-width: 100%;
+					min-width: 0;
 				}
 				.piano-sheet-score {
 					display: flex;
 					justify-content: center;
 					align-items: center;
+					max-width: 100%;
+					min-width: 0;
 					overflow-x: auto;
+					-webkit-overflow-scrolling: touch;
 					background: #fff;
 					border: 1px solid var(--line);
 					padding: 1.5rem;
 					cursor: pointer;
+					box-sizing: border-box;
 				}
 				.piano-sheet-score svg {
 					display: block;
-					width: min(100%, 42rem);
+					/* Cap to the box so the viewBox intrinsic width cannot stretch the page */
+					width: 100%;
+					max-width: 42rem;
 					height: auto;
 					margin: 0 auto;
+					flex: 0 1 auto;
+					min-width: 0;
 				}
 				.piano-sheet-controls {
 					display: flex;
