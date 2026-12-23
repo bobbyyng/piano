@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
+	chordToBassVoicing,
 	chordToNotes,
 	formatNote,
 	parseStaffNote,
 	scaleNotes,
+	shiftOctave,
 	type ScaleMode,
 	type StaffNote,
 } from '../../lib/music/theory';
@@ -21,6 +23,10 @@ type PianoSheetProps = {
 	mode?: ScaleMode;
 	direction?: 'up' | 'down';
 	notes?: string[];
+	/** Defaults to 'bass' for chords and 'treble' for scales and single notes. */
+	clef?: 'treble' | 'bass';
+	/** Extra octave shift for generated chords/scales (bass-clef scales default to -1). */
+	octaveShift?: number;
 };
 
 type SheetItem = {
@@ -54,7 +60,13 @@ function getSheetItems(
 	mode: ScaleMode,
 	direction: 'up' | 'down',
 	notes: string[] | undefined,
+	octaveShift: number,
+	clef: 'treble' | 'bass',
 ): SheetItem[] {
+	// Explicit notes are used as written; generated chords and scales are shifted.
+	const shift = (list: StaffNote[]) =>
+		octaveShift === 0 ? list : list.map((note) => shiftOctave(note, octaveShift));
+
 	if (notes) {
 		return notes.map((symbol) => {
 			const note = parseStaffNote(symbol);
@@ -70,13 +82,13 @@ function getSheetItems(
 		const ordered = direction === 'down' ? [...scaleTones].reverse() : scaleTones;
 		return ordered.map((note) => ({
 			label: formatNote(note).replace(/\d$/, ''),
-			notes: [note],
+			notes: shift([note]),
 		}));
 	}
 
 	return (chords ?? []).map((label) => ({
 		label,
-		notes: chordToNotes(label),
+		notes: shift(clef === 'bass' ? chordToBassVoicing(label) : chordToNotes(label)),
 	}));
 }
 
@@ -86,18 +98,22 @@ export default function PianoSheet({
 	mode = 'major',
 	direction = 'up',
 	notes,
+	clef,
+	octaveShift,
 }: PianoSheetProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const measureBoxesRef = useRef<MeasureBox[]>([]);
 	const reactId = useId();
 	const elementId = `piano-sheet-${reactId.replace(/:/g, '')}`;
-	const items = getSheetItems(chords, scale, mode, direction, notes);
-	const itemKey = items.map((item) => item.label).join('|');
+	const resolvedClef = clef ?? (scale || notes ? 'treble' : 'bass');
+	// Bass-clef chords are voiced by chordToBassVoicing; only bass-clef scales need a default drop.
+	const resolvedShift = octaveShift ?? (resolvedClef === 'bass' && scale ? -1 : 0);
+	const items = getSheetItems(chords, scale, mode, direction, notes, resolvedShift, resolvedClef);
+	const itemKey = `${resolvedClef}:${resolvedShift}:${items.map((item) => item.label).join('|')}`;
 	const isScaleLike = Boolean(scale || notes);
 	const noteDuration = isScaleLike ? SCALE_DURATION : undefined;
 	const noteGap = isScaleLike ? SCALE_GAP : undefined;
 	const [isPlaying, setIsPlaying] = useState(false);
-	const [activeChord, setActiveChord] = useState<string | null>(null);
 	const [elapsed, setElapsed] = useState(0);
 	const playIdRef = useRef(0);
 	const frameRef = useRef<number | null>(null);
@@ -147,7 +163,7 @@ export default function PianoSheet({
 				const stave = vf.Stave({ x, y: 36, width: staveWidth });
 
 				if (isFirst) {
-					stave.addClef('treble');
+					stave.addClef(resolvedClef);
 				}
 
 				if (isLast) {
@@ -155,6 +171,7 @@ export default function PianoSheet({
 				}
 
 				const chord = vf.StaveNote({
+					clef: resolvedClef,
 					keys: item.notes.map(toVexKey),
 					duration: 'w',
 				});
@@ -255,16 +272,18 @@ export default function PianoSheet({
 		await playPianoChords(sequence, {
 			chordDuration: noteDuration,
 			gap: noteGap,
-			onChordStart: (index) => {
-				if (playId === playIdRef.current) {
-					setActiveChord(items[startIndex + index]?.label ?? null);
-				}
-			},
 			onEnded: () => {
 				if (playId === playIdRef.current) {
 					stopProgressClock();
 					setIsPlaying(false);
-					setActiveChord(null);
+					setElapsed(0);
+				}
+			},
+			// Another sheet (or a restart) interrupted this playback: reset this sheet's UI.
+			onStopped: () => {
+				if (playId === playIdRef.current) {
+					stopProgressClock();
+					setIsPlaying(false);
 					setElapsed(0);
 				}
 			},
@@ -277,7 +296,6 @@ export default function PianoSheet({
 			stopPianoPlayback();
 			stopProgressClock();
 			setIsPlaying(false);
-			setActiveChord(null);
 			setElapsed(0);
 			return;
 		}
@@ -347,11 +365,11 @@ export default function PianoSheet({
 							style={{ width: `${totalDuration > 0 ? (elapsed / totalDuration) * 100 : 0}%` }}
 						/>
 					</button>
-					<p className="piano-sheet-time">
+					{/* A span, not a p: the blog's `.body p` margin would push the time down. */}
+					<span className="piano-sheet-time">
 						{formatTime(elapsed)} / {formatTime(totalDuration)}
-					</p>
+					</span>
 				</div>
-				{activeChord ? <p className="piano-sheet-status">正在播放 {activeChord}</p> : null}
 			</div>
 			<style>{`
 				.piano-sheet {
@@ -393,6 +411,8 @@ export default function PianoSheet({
 				.piano-sheet-timeline-wrap {
 					display: flex;
 					align-items: center;
+					align-self: center;
+					height: 2rem;
 					gap: 0.6rem;
 					flex: 1;
 					min-width: 12rem;
@@ -419,6 +439,7 @@ export default function PianoSheet({
 					min-width: 4.8rem;
 					font-family: var(--font-mono);
 					font-size: 0.75rem;
+					line-height: 1;
 					color: var(--text-muted);
 					font-variant-numeric: tabular-nums;
 				}
@@ -430,17 +451,17 @@ export default function PianoSheet({
 					color: var(--text);
 					font: inherit;
 					font-size: 0.8125rem;
+					line-height: 1;
 					letter-spacing: 0.04em;
-					padding: 0.35rem 0.95rem;
+					display: inline-flex;
+					align-items: center;
+					justify-content: center;
+					height: 2rem;
+					padding: 0 0.95rem;
 					cursor: pointer;
 				}
 				.piano-sheet-play:hover {
 					border-color: var(--text-muted);
-				}
-				.piano-sheet-status {
-					margin: 0;
-					font-size: 0.8125rem;
-					color: var(--text-muted);
 				}
 			`}</style>
 		</section>

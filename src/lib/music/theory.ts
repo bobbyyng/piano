@@ -319,6 +319,56 @@ export function chordToNotes(symbol: string): StaffNote[] {
 	return notes.sort((a, b) => pitchValue(a) - pitchValue(b));
 }
 
+/**
+ * Voice a chord for the bass clef: close position around the top of the bass staff.
+ * - Slash chords whose bass is a chord tone become inversions (e.g. G/B -> B3 D4 G4).
+ * - The lowest note is placed between D3 and C#4 so a progression stays compact.
+ */
+export function chordToBassVoicing(symbol: string): StaffNote[] {
+	const key = normalizeChordSymbol(symbol);
+	const [main, bassText] = key.split('/');
+	let notes = chordToNotes(symbol);
+
+	if (bassText) {
+		const bass = parseBass(bassText);
+		const sameNote = (note: StaffNote) =>
+			note.letter === bass.letter && (note.accidental ?? '') === bass.accidental;
+		const isChordTone = chordToNotes(main).some(sameNote);
+		const bassNote = notes.find(sameNote);
+
+		// Fold the upper tones into the octave above the bass (only for plain triads/sevenths).
+		if (isChordTone && bassNote && notes.length <= 4) {
+			const bassValue = pitchValue(bassNote);
+			notes = notes.map((note) => {
+				if (note === bassNote) return note;
+				let value = pitchValue(note);
+				let octave = note.octave;
+				while (value <= bassValue) {
+					value += 12;
+					octave += 1;
+				}
+				while (value > bassValue + 12) {
+					value -= 12;
+					octave -= 1;
+				}
+				return { ...note, octave };
+			});
+		}
+	}
+
+	// Lowest note window: D3 (pitch 38) to C#4 (pitch 49), counting C0 as 0.
+	const lowest = Math.min(...notes.map(pitchValue));
+	const shift = Math.floor((49 - lowest) / 12);
+
+	return notes
+		.map((note) => shiftOctave(note, shift))
+		.sort((a, b) => pitchValue(a) - pitchValue(b));
+}
+
+export function shiftOctave(note: StaffNote, octaves: number): StaffNote {
+	return { ...note, octave: note.octave + octaves };
+}
+
 export function formatNote(note: StaffNote): string {
 	return `${note.letter}${note.accidental ?? ''}${note.octave}`;
 }

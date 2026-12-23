@@ -53,7 +53,14 @@ import PianoSheet from '@/components/piano/PianoSheet';
 
 `mode` can be `major`, `natural-minor`, `harmonic-minor`, `melodic-minor`, `major-pentatonic`, `minor-pentatonic`, `shang`, `jue`, `zhi`, `dominant-pentatonic`, `hirajoshi`, `in-sen`, `iwato`, or `kumoi`. Use `direction="down"` for a descending scale.
 
-6. Keep whole notes, treble clef, and the existing `PianoSheet` component. Do not invent a second staff renderer. Do not write scale notes as a plain letter list.
+6. Clef: chords render on the bass clef by default, voiced in close position with the lowest note between D3 and C#4 (slash chords like `G/B` become inversions; audio matches); scales and `notes` render on the treble clef. Override with `clef="treble"` or `clef="bass"`, and use `octaveShift={n}` to adjust the octave of generated chords/scales:
+
+```mdx
+<PianoSheet client:only="react" chords={['C']} clef="treble" octaveShift={0} />
+<PianoSheet client:only="react" scale="C" clef="bass" />
+```
+
+7. Keep whole notes and the existing `PianoSheet` component. Do not invent a second staff renderer. Do not write scale notes as a plain letter list.
 
 ## Supported symbols
 

@@ -55,6 +55,7 @@ type PlaybackHandle = {
 };
 
 let activePlayback: PlaybackHandle | null = null;
+let playbackGeneration = 0;
 let audioContext: AudioContext | null = null;
 let sampleBuffers: Map<number, AudioBuffer> | null = null;
 let sampleLoad: Promise<Map<number, AudioBuffer>> | null = null;
@@ -245,9 +246,12 @@ export async function playPianoChords(
 		gap?: number;
 		onChordStart?: (index: number) => void;
 		onEnded?: () => void;
+		/** Called when this playback is interrupted (stopped or replaced by another playback). */
+		onStopped?: () => void;
 	},
 ): Promise<void> {
 	stopPianoPlayback();
+	const generation = ++playbackGeneration;
 
 	const context = getAudioContext();
 	if (context.state === 'suspended') {
@@ -289,8 +293,12 @@ export async function playPianoChords(
 		output.gain.setTargetAtTime(0.0001, context.currentTime, 0.03);
 		window.setTimeout(() => {
 			output.disconnect();
-			void context.suspend();
+			// Do not suspend if another playback has started in the meantime; that would mute it.
+			if (generation === playbackGeneration) {
+				void context.suspend();
+			}
 		}, 80);
+		options?.onStopped?.();
 		finish?.();
 	};
 
